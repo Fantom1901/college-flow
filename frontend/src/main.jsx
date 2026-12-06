@@ -29,21 +29,39 @@ const AppRoutes = () => {
     <Routes>
       <Route
         path="/"
-        element={needsGroupInit ? <GroupInitLayout /> : <RoleRouter />}
+        element={needsGroupInit ? <GroupInitLayout/> : <RoleRouter/>}
       />
     </Routes>
   );
 };
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <TelegramProvider queryClient={queryClient}>
-        <BrowserRouter>
-          <VantaBackground />
-          <AppRoutes />
-        </BrowserRouter>
-      </TelegramProvider>
-    </QueryClientProvider>
-  </StrictMode>
-);
+/**
+ * enableMocking - Асинхронный запуск MSW в браузере.
+ *
+ * Динамический import() находится ВНУТРИ условия, поэтому при
+ * VITE_USE_MOCKS !== 'true' (в т.ч. в production-сборке) Vite вырезает
+ * msw и все мок-данные из бандла.
+ */
+async function enableMocking() {
+  if (import.meta.env.VITE_USE_MOCKS !== 'true') {
+    return;
+  }
+
+  const { worker } = await import('./mocks/browser.js');
+  await worker.start({ onUnhandledRequest: 'bypass' });
+}
+
+enableMocking().then(() => {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <TelegramProvider queryClient={queryClient}>
+          <BrowserRouter>
+            <VantaBackground/>
+            <AppRoutes/>
+          </BrowserRouter>
+        </TelegramProvider>
+      </QueryClientProvider>
+    </StrictMode>
+  );
+});
