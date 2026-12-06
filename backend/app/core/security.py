@@ -1,13 +1,15 @@
 import hmac
 import hashlib
 import json
-from urllib.parse import parse_qsl, unquote
+from urllib.parse import parse_qsl, parse_qs, unquote
 from app.core.config import settings
 
 def verify_telegram_data(init_data: str) -> dict | None:
   """
   Проверяет подпись данных Telegram Mini App.
-  В DEV_MODE позволяет прокидывать просто tg_id для тестов
+  В DEV_MODE позволяет:
+    1) прокидывать просто tg_id для тестов;
+    2) принимать моковый init_data от @tma.js/sdk (hash=test-hash) без проверки подписи.
   :param init_data:
   :return:
   """
@@ -19,6 +21,18 @@ def verify_telegram_data(init_data: str) -> dict | None:
       "username": "dev_user",
       "language_code": "ru",
     }
+
+  # Мок-окружение @tma.js/sdk (mockTelegramEnv) прокидывает сырой init_data
+  # с заглушечным hash=test-hash. В DEV_MODE парсим его без проверки подписи.
+  if settings.DEV_MODE and "hash=test-hash" in init_data:
+    try:
+      params = parse_qs(init_data)
+      user_raw = params.get("user", ["{}"])[0]
+      user = json.loads(user_raw)
+      if user:
+        return user
+    except Exception:
+      return None
 
   if not settings.BOT_TOKEN:
     return None
