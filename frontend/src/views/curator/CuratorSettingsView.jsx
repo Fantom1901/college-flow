@@ -3,14 +3,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useAppStore from '../../store/useAppStore.js';
 import useGroupStore from '../../store/useGroupStore.js';
 import { dutyApi } from '../../api/duty.js';
-import { IS_DEV } from '../../config.js';
 
 import GroupSettingsForm from '../../components/features/settings/GroupSettingsForm.jsx';
 import PersonalSettings from '../../components/features/settings/PersonalSettings.jsx';
 
 function CuratorSettingsView() {
   const user = useAppStore((state) => state.user);
-  const { group, setGroup } = useGroupStore();
+  const group = useGroupStore((state) => state.group);
   const queryClient = useQueryClient();
 
   // Куратор ищет groupId в своем curator_profile
@@ -24,15 +23,7 @@ function CuratorSettingsView() {
     },
   });
 
-  const handleSaveSettings = async (newSettings) => {
-    if (IS_DEV) {
-      console.log('[Dev Mode] Куратор изменил настройки группы:', newSettings);
-      setGroup({
-        ...group,
-        settings: { ...group?.settings, ...newSettings }
-      });
-      return;
-    }
+  const handleSaveSettings = (newSettings) => {
     mutation.mutate(newSettings);
   };
 
@@ -41,7 +32,7 @@ function CuratorSettingsView() {
       <GroupSettingsForm
         initialSettings={displaySettings}
         onSave={handleSaveSettings}
-        isPending={IS_DEV ? false : mutation.isPending}
+        isPending={mutation.isPending}
       />
       <PersonalSettings />
     </div>

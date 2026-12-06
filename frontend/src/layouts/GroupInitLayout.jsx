@@ -16,7 +16,6 @@ import useGroupStore from '../store/useGroupStore.js';
 import { groupsApi } from '../api/groups.js';
 import { inviteApi } from '../api/invite.js';
 import { tgHaptics } from "../../services/telegram/index.js";
-import { simulateGroupInitialization } from '../../services/initApp.js';
 
 const GroupInitLayout = () => {
   const queryClient = useQueryClient();
@@ -34,16 +33,13 @@ const GroupInitLayout = () => {
 
   const initGroupMutation = useMutation({
     mutationFn: async (fullPayload) => {
-      if (import.meta.env.DEV) return simulateGroupInitialization(fullPayload, queryClient);
       return groupsApi.initGroup(fullPayload);
     },
     onSuccess: (data, variables) => {
       if (tgHaptics?.notification) tgHaptics.notification('success');
       setCreatedGroupId(data.group_id);
-      if (!import.meta.env.DEV) {
-        useGroupStore.getState().setGroup({ id: data.group_id, name: data.group_name, students: [] });
-        useAppStore.getState().setUser({ ...user, curator_profile: { id: data.group_id, full_name: variables.full_name, group_id: data.group_id } });
-      }
+      useGroupStore.getState().setGroup({ id: data.group_id, name: data.group_name, students: [] });
+      useAppStore.getState().setUser({ ...user, curator_profile: { id: data.group_id, full_name: variables.full_name, group_id: data.group_id } });
       setCurrentStep(1);
     },
     onError: (err) => {
