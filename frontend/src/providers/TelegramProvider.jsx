@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { init, viewport } from '@tma.js/sdk-react';
-import { initApp } from '../../services/initApp'; // Поправь путь если нужно
-import { IS_DEV } from '../config'; // Поправь путь если нужно
+import { initApp } from '../../services/initApp';
 
 const TelegramProvider = ({ children, queryClient }) => {
   const didInit = useRef(false);
@@ -10,12 +9,7 @@ const TelegramProvider = ({ children, queryClient }) => {
     if (didInit.current) return;
     didInit.current = true;
 
-    initApp(queryClient);
-
-    if (IS_DEV) {
-      console.warn('[Telegram SDK] DEV MODE: Интерфейсы Telegram проигнорированы.');
-      return;
-    }
+    initApp();
 
     try {
       init();

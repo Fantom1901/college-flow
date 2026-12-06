@@ -1,13 +1,7 @@
 import { biometry } from '@tma.js/sdk';
-import { IS_DEV } from '../../src/config';
 
 class TelegramBiometricsService {
   async init() {
-    if (IS_DEV) {
-      console.log('%c[Biometrics-Dev] 🔐 Инициализация биометрии эмулирована', 'color: #e6a23c;');
-      return true;
-    }
-
     try {
       // 1. Проверяем, поддерживает ли вообще текущая версия ТГ биометрию
       if (!biometry.isSupported()) {
@@ -29,11 +23,6 @@ class TelegramBiometricsService {
   }
 
   async authenticate(reason = 'Подтвердите личность') {
-    if (IS_DEV) {
-      const pass = window.confirm(`[DEV] Пройти биометрическую проверку?\nПричина: ${reason}`);
-      return pass;
-    }
-
     try {
       // Проверяем и монтируем, если не сделали этого ранее
       if (!biometry.isSupported()) return false;
@@ -53,7 +42,6 @@ class TelegramBiometricsService {
   }
 
   getType() {
-    if (IS_DEV) return 'face_id';
     try {
       // По доке тип берется напрямую, если смонтировано
       return biometry.type || 'unknown';

@@ -1,15 +1,8 @@
 import { popup } from '@tma.js/sdk';
-import { IS_DEV } from '../../src/config';
 
 class TelegramAlertsService {
   async showAlert(message, callback = null) {
     if (!message) return;
-
-    if (IS_DEV) {
-      console.log(`%c[TG-Alert-Dev] 🔔 Попап: ${message}`, 'color: #00ffff; font-weight: bold; background: #1a1a1a; padding: 4px 8px;');
-      if (callback) setTimeout(callback, 100);
-      return;
-    }
 
     try {
       // Проверяем поддержку согласно новой доке
@@ -37,12 +30,6 @@ class TelegramAlertsService {
 
   async showConfirm(message, callback) {
     if (!message || typeof callback !== 'function') return;
-
-    if (IS_DEV) {
-      const result = window.confirm(`[DEV] ${message}`);
-      setTimeout(() => callback(result), 100);
-      return;
-    }
 
     try {
       if (!popup.isSupported()) {
