@@ -1,59 +1,40 @@
 import uuid
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from app.models.invite import InviteLink
-from app.models.user import User
+from app.models.role import UserRole
 
-async def create_invite(
-  session: AsyncSession,
-  creator_id: int,
-  role_id: int,
-  group_id: int = None,
-) -> str:
-  """
-  Создаёт инвайт-код в базе и возвращает его.
-  :param session:
-  :param creator_id:
-  :param role_id:
-  :param group_id:
-  :return:
-  """
+BOT_USERNAME = "duty_master_bot"
 
-  new_code = str(uuid.uuid4())
-
-  invite = InviteLink(
-    code = new_code,
-    role_id = role_id,
-    group_id = group_id,
+async def create_curator_invite_link(session: AsyncSession, creator_id: int) -> str:
+  new_invite = InviteLink(
+    role=UserRole.CURATOR,
     created_by=creator_id,
-    is_used=False
+    group_id=None,
+    student_id=None,
   )
 
-  session.add(invite)
-  await session.commit()
-  return new_code
+  session.add(new_invite)
 
-async def use_invite(session: AsyncSession, invite: InviteLink, tg_id: int, username: str):
-  new_user = User(
-    tg_id=tg_id,
-    username=username,
-    role_id=invite.role_id,
-  )
-  session.add(new_user)
+  await session.flush()
 
-  invite.is_used = True
+  invite_link = f"https://{BOT_USERNAME}?start={new_invite.code}"
 
   await session.commit()
-  return new_user
+  return invite_link
 
 async def get_invite_data(session: AsyncSession, code: str):
-  """
-  Проверяет код и возвращает данные инвайта, если он виден
-  :param session:
-  :param code:
-  :return:
-  """
-
-  stmt = select(InviteLink).where(InviteLink.code == code, InviteLink.is_used == False)
+  """Получает данные инвайта по UUID коду"""
+  stmt = select(InviteLink).where(InviteLink.code == code)
   result = await session.execute(stmt)
   return result.scalar_one_or_none()
+
+
+async def use_invite(session: AsyncSession, code: str):
+  """Помечает инвайт как использованный"""
+  invite = await get_invite_data(session, code)
+  if invite:
+    invite.is_used = True
+    await session.commit()
+    return True
+  return False
